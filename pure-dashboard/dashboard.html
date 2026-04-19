@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard — AdminPanel</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <style>
+    .charts-row { display:grid; grid-template-columns:3fr 2fr; gap:16px; margin-bottom:18px; }
+    canvas { display:block; }
+    @media(max-width:900px){ .charts-row{ grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+<div id="sidebar-backdrop"></div>
+<aside id="sidebar" class="sidebar"></aside>
+
+<div class="main-wrap">
+  <header class="top-header">
+    <div class="h-left">
+      <button class="mob-toggle" onclick="toggleSidebar()">☰</button>
+      <h1 class="h-title">Dashboard</h1>
+    </div>
+    <div class="h-right">
+      <button class="hdr-icon-btn" onclick="document.body.classList.toggle('dark');toggleDarkSave()" title="Toggle dark mode">🌙</button>
+      <a href="notifications.html" class="hdr-icon-btn">🔔<span class="notif-dot" id="notifDot" style="display:none;"></span></a>
+      <div class="hdr-user" id="headerUser"></div>
+      <button class="btn btn-outline btn-sm" onclick="doLogout()">Logout</button>
+    </div>
+  </header>
+
+  <div class="page-content fade-in">
+
+    <!-- Welcome banner -->
+    <div class="welcome-banner">
+      <div>
+        <div class="wb-h" id="welcomeMsg">Welcome back! 👋</div>
+        <div class="wb-p">Here's what's happening in your dashboard today.</div>
+      </div>
+      <div class="wb-icon">📊</div>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="stats-grid" id="statsGrid"></div>
+
+    <!-- Charts -->
+    <div class="charts-row">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Monthly Revenue</div>
+            <div class="card-subtitle">Last 7 months</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <canvas id="revenueChart" width="500" height="260"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Order Status</div>
+        </div>
+        <div class="card-body">
+          <canvas id="orderChart" width="280" height="260"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Orders -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Recent Orders</div>
+        <a href="products.html" class="btn btn-outline btn-sm">View All →</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#Order</th><th>Customer</th><th>Product</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
+          <tbody id="ordersBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="js/auth.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script>
+  initPage('dashboard');
+
+  function toggleDarkSave() {
+    const s = getSettings();
+    saveSettings({ ...s, darkMode: document.body.classList.contains('dark') });
+  }
+
+  const user     = getCurrentUser();
+  const users    = getUsers();
+  const orders   = getOrders();
+  const products = getProducts();
+  const revenue  = orders.filter(o => o.status === 'Delivered').reduce((s,o) => s + o.amount, 0);
+
+  document.getElementById('welcomeMsg').textContent = `Welcome back, ${user.name}! 👋`;
+
+  // Stat cards
+  const stats = [
+    { icon:'👥', bg:'#eff6ff', val:users.length,          lbl:'Total Users',    chg:'▲ 12% this month', up:true  },
+    { icon:'🛒', bg:'#ecfdf5', val:orders.length,         lbl:'Total Orders',   chg:'▲ 8% this month',  up:true  },
+    { icon:'💰', bg:'#fef3c7', val:fmtCurrency(revenue),  lbl:'Revenue',        chg:'▲ 22% this month', up:true  },
+    { icon:'📦', bg:'#ede9fe', val:products.length,       lbl:'Products',       chg:'▼ 2 out of stock', up:false },
+  ];
+  const grid = document.getElementById('statsGrid');
+  stats.forEach(s => {
+    grid.innerHTML += `
+      <div class="stat-card">
+        <div class="stat-icon" style="background:${s.bg};">${s.icon}</div>
+        <div>
+          <div class="stat-value">${s.val}</div>
+          <div class="stat-label">${s.lbl}</div>
+          <div class="stat-change ${s.up?'up':'dn'}">${s.chg}</div>
+        </div>
+      </div>`;
+  });
+
+  // Recent orders table
+  const tbody = document.getElementById('ordersBody');
+  orders.slice(0, 5).forEach(o => {
+    tbody.innerHTML += `
+      <tr>
+        <td style="font-weight:700;color:var(--primary);">#${o.id}</td>
+        <td style="font-weight:600;">${o.customer}</td>
+        <td>${o.product}</td>
+        <td style="font-weight:700;">${fmtCurrency(o.amount)}</td>
+        <td>${statusBadge(o.status)}</td>
+        <td class="text-muted">${fmtDate(o.date)}</td>
+      </tr>`;
+  });
+
+  // Charts (after DOM is ready)
+  window.addEventListener('load', () => {
+    // Revenue bar chart
+    drawBarChart('revenueChart',
+      ['Oct','Nov','Dec','Jan','Feb','Mar','Apr'],
+      [4200,3800,5600,4900,6100,5400,7200],
+      '#2563eb', 'Revenue'
+    );
+
+    // Orders pie/doughnut
+    const del = orders.filter(o=>o.status==='Delivered').length;
+    const pen = orders.filter(o=>o.status==='Pending').length;
+    const can = orders.filter(o=>o.status==='Cancelled').length;
+    drawPieChart('orderChart',
+      ['Delivered','Pending','Cancelled'],
+      [del, pen, can],
+      ['#16a34a','#d97706','#dc2626'],
+      true
+    );
+  });
+</script>
+</body>
+</html>

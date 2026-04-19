@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Analytics — AdminPanel</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <style>
+    .charts-2col { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:18px; }
+    .charts-3col { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin-bottom:18px; }
+    canvas { display:block; width:100% !important; }
+    @media(max-width:900px){ .charts-2col,.charts-3col{ grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+<div id="sidebar-backdrop"></div>
+<aside id="sidebar" class="sidebar"></aside>
+
+<div class="main-wrap">
+  <header class="top-header">
+    <div class="h-left">
+      <button class="mob-toggle" onclick="toggleSidebar()">☰</button>
+      <h1 class="h-title">Analytics</h1>
+    </div>
+    <div class="h-right">
+      <div class="hdr-user" id="headerUser"></div>
+      <button class="btn btn-outline btn-sm" onclick="doLogout()">Logout</button>
+    </div>
+  </header>
+
+  <div class="page-content fade-in">
+
+    <!-- KPI Cards -->
+    <div class="stats-grid mb-20">
+      <div class="stat-card"><div class="stat-icon" style="background:#eff6ff;">📊</div><div><div class="stat-value">37.4K</div><div class="stat-label">Page Views</div><div class="stat-change up">▲ 18.2% vs last month</div></div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:#ecfdf5;">👥</div><div><div class="stat-value">8,245</div><div class="stat-label">Unique Visitors</div><div class="stat-change up">▲ 11.5% vs last month</div></div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:#ede9fe;">🛒</div><div><div class="stat-value">3.8%</div><div class="stat-label">Conversion Rate</div><div class="stat-change up">▲ 0.6% vs last month</div></div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:#fef3c7;">⏱️</div><div><div class="stat-value">4m 12s</div><div class="stat-label">Avg. Session</div><div class="stat-change dn">▼ 8s vs last month</div></div></div>
+    </div>
+
+    <!-- Row 1: Line + Bar -->
+    <div class="charts-2col">
+      <div class="card">
+        <div class="card-header">
+          <div><div class="card-title">Revenue vs Target</div><div class="card-subtitle">Jan – Jul 2025</div></div>
+          <span style="font-size:13px;font-weight:700;color:var(--success);">💰 $37,200 total</span>
+        </div>
+        <div class="card-body">
+          <canvas id="lineChart" height="260"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div><div class="card-title">Weekly Orders</div><div class="card-subtitle">This week vs last week</div></div>
+        </div>
+        <div class="card-body">
+          <canvas id="barChart" height="260"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2: Pie + Doughnut + Radar -->
+    <div class="charts-3col">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Traffic Sources</div></div>
+        <div class="card-body"><canvas id="pieChart" height="240"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Sales by Category</div></div>
+        <div class="card-body"><canvas id="doughnutChart" height="240"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Team Performance</div></div>
+        <div class="card-body"><canvas id="radarChart" height="240"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Row 3: Stacked Bar -->
+    <div class="card">
+      <div class="card-header">
+        <div><div class="card-title">User Growth by Quarter</div><div class="card-subtitle">New vs Returning users — 2025</div></div>
+      </div>
+      <div class="card-body">
+        <canvas id="stackedChart" height="220"></canvas>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="js/auth.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script>
+  initPage('analytics');
+
+  // Make canvas responsive
+  function setCanvasSize(id, multiplier = 1) {
+    const canvas = document.getElementById(id);
+    if (!canvas) return;
+    const w = canvas.parentElement.clientWidth - 40;
+    canvas.width  = Math.max(w, 200);
+    canvas.height = Math.round(canvas.height) || 260;
+  }
+
+  window.addEventListener('load', () => {
+    // 1. LINE CHART — Revenue vs Target
+    const lc = document.getElementById('lineChart');
+    lc.width = lc.parentElement.clientWidth - 40;
+    drawLineChart('lineChart',
+      ['Jan','Feb','Mar','Apr','May','Jun','Jul'],
+      [
+        { label:'Revenue', data:[4200,3800,5600,4900,6100,5400,7200], color:'#2563eb' },
+        { label:'Target',  data:[5000,4500,5000,5500,5500,6000,6500], color:'#dc2626', dashed:true },
+      ]
+    );
+
+    // 2. BAR CHART — Weekly Orders
+    const bc = document.getElementById('barChart');
+    bc.width = bc.parentElement.clientWidth - 40;
+    drawBarChart('barChart',
+      ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+      [12,19,8,15,22,11,7],
+      '#2563eb', 'Orders'
+    );
+
+    // 3. PIE — Traffic Sources
+    const pc = document.getElementById('pieChart');
+    pc.width = pc.parentElement.clientWidth - 40;
+    drawPieChart('pieChart',
+      ['Organic','Direct','Social','Email','Referral'],
+      [38,22,18,12,10],
+      ['#2563eb','#0891b2','#16a34a','#d97706','#7c3aed'],
+      false
+    );
+
+    // 4. DOUGHNUT — Sales by Category
+    const dc = document.getElementById('doughnutChart');
+    dc.width = dc.parentElement.clientWidth - 40;
+    drawPieChart('doughnutChart',
+      ['Electronics','Accessories','Furniture','Other'],
+      [52,24,16,8],
+      ['#2563eb','#16a34a','#d97706','#94a3b8'],
+      true
+    );
+
+    // 5. RADAR — Team Performance
+    const rc = document.getElementById('radarChart');
+    rc.width = rc.parentElement.clientWidth - 40;
+    drawRadarChart('radarChart',
+      ['Sales','Support','Marketing','Design','Dev','SEO'],
+      [85,70,92,78,88,65],
+      '#2563eb'
+    );
+
+    // 6. STACKED BAR — User Growth
+    const sc = document.getElementById('stackedChart');
+    sc.width = sc.parentElement.clientWidth - 40;
+    drawStackedBar('stackedChart',
+      ['Q1 2025','Q2 2025','Q3 2025','Q4 2025'],
+      [
+        { label:'New Users',       data:[320,480,550,710], color:'#2563eb' },
+        { label:'Returning Users', data:[210,380,420,560], color:'#0891b2' },
+      ]
+    );
+  });
+</script>
+</body>
+</html>

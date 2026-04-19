@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Users — AdminPanel</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<div id="sidebar-backdrop"></div>
+<aside id="sidebar" class="sidebar"></aside>
+
+<div class="main-wrap">
+  <header class="top-header">
+    <div class="h-left">
+      <button class="mob-toggle" onclick="toggleSidebar()">☰</button>
+      <h1 class="h-title">Users</h1>
+    </div>
+    <div class="h-right">
+      <div class="hdr-user" id="headerUser"></div>
+      <button class="btn btn-outline btn-sm" onclick="doLogout()">Logout</button>
+    </div>
+  </header>
+
+  <div class="page-content fade-in">
+
+    <!-- Toolbar -->
+    <div class="card mb-20">
+      <div class="card-body" style="padding:13px 18px;">
+        <div class="flex-between" style="gap:10px;flex-wrap:wrap;">
+          <div class="flex-wrap">
+            <div class="search-bar">
+              <span>🔍</span>
+              <input type="text" id="searchIn" placeholder="Search by name or email…" oninput="renderTable()"/>
+            </div>
+            <select class="form-select" id="roleFilter" onchange="renderTable()" style="width:auto;padding:7px 11px;font-size:13px;">
+              <option value="">All Roles</option>
+              <option>Admin</option><option>Editor</option><option>Moderator</option><option>Viewer</option>
+            </select>
+            <select class="form-select" id="statusFilter" onchange="renderTable()" style="width:auto;padding:7px 11px;font-size:13px;">
+              <option value="">All Statuses</option>
+              <option>Active</option><option>Inactive</option><option>Suspended</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="openAdd()">➕ Add User</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">User Management</div>
+        <span class="text-muted text-sm" id="userCount"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="usersBody"></tbody>
+        </table>
+        <div id="emptyState" class="empty-state" style="display:none;">
+          <div class="empty-icon">👤</div><p>No users found.</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="modal-backdrop" id="userModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Add New User</div>
+      <button class="modal-close" onclick="closeModal('userModal')">✕</button>
+    </div>
+    <input type="hidden" id="editId"/>
+    <div class="form-group">
+      <label class="form-label">Full Name *</label>
+      <input type="text" id="uName" class="form-control" placeholder="John Doe"/>
+      <span class="err-txt" id="uNameErr"></span>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Email Address *</label>
+      <input type="email" id="uEmail" class="form-control" placeholder="john@example.com"/>
+      <span class="err-txt" id="uEmailErr"></span>
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">Role *</label>
+        <select id="uRole" class="form-select">
+          <option value="">Select role</option>
+          <option>Admin</option><option>Editor</option><option>Moderator</option><option>Viewer</option>
+        </select>
+        <span class="err-txt" id="uRoleErr"></span>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Status *</label>
+        <select id="uStatus" class="form-select">
+          <option value="">Select status</option>
+          <option>Active</option><option>Inactive</option><option>Suspended</option>
+        </select>
+        <span class="err-txt" id="uStatusErr"></span>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;">
+      <button class="btn btn-outline" onclick="closeModal('userModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveUser()">💾 Save User</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/auth.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script>
+  initPage('users');
+
+  function renderTable() {
+    const q       = document.getElementById('searchIn').value.toLowerCase();
+    const roleF   = document.getElementById('roleFilter').value;
+    const statusF = document.getElementById('statusFilter').value;
+    const users   = getUsers();
+
+    const filtered = users.filter(u =>
+      (u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)) &&
+      (!roleF   || u.role   === roleF) &&
+      (!statusF || u.status === statusF)
+    );
+
+    document.getElementById('userCount').textContent = `Showing ${filtered.length} of ${users.length} users`;
+    const tbody = document.getElementById('usersBody');
+    tbody.innerHTML = '';
+
+    if (!filtered.length) {
+      document.getElementById('emptyState').style.display = 'block';
+      return;
+    }
+    document.getElementById('emptyState').style.display = 'none';
+
+    filtered.forEach((u, i) => {
+      const inits = getInitials(u.name);
+      tbody.innerHTML += `
+        <tr>
+          <td class="text-muted text-sm">${i+1}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#7c3aed);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:12px;flex-shrink:0;">${inits}</div>
+              <span style="font-weight:700;">${u.name}</span>
+            </div>
+          </td>
+          <td class="text-muted">${u.email}</td>
+          <td>${roleBadge(u.role)}</td>
+          <td>${statusBadge(u.status)}</td>
+          <td class="text-muted text-sm">${fmtDate(u.created)}</td>
+          <td>
+            <div class="act-btns">
+              <button class="btn btn-outline btn-sm btn-icon" onclick="openEdit(${u.id})">✏️</button>
+              <button class="btn btn-danger btn-sm btn-icon" onclick="deleteUser(${u.id})">🗑️</button>
+            </div>
+          </td>
+        </tr>`;
+    });
+  }
+
+  function clearForm() {
+    ['uName','uEmail','uRole','uStatus'].forEach(id => document.getElementById(id).value = '');
+    ['uNameErr','uEmailErr','uRoleErr','uStatusErr'].forEach(id => document.getElementById(id).textContent = '');
+    ['uName','uEmail','uRole','uStatus'].forEach(id => document.getElementById(id).classList.remove('err'));
+    document.getElementById('editId').value = '';
+  }
+
+  function openAdd() {
+    clearForm();
+    document.getElementById('modalTitle').textContent = 'Add New User';
+    openModal('userModal');
+  }
+
+  function openEdit(id) {
+    const u = getUsers().find(u => u.id === id);
+    if (!u) return;
+    clearForm();
+    document.getElementById('modalTitle').textContent = 'Edit User';
+    document.getElementById('editId').value  = id;
+    document.getElementById('uName').value   = u.name;
+    document.getElementById('uEmail').value  = u.email;
+    document.getElementById('uRole').value   = u.role;
+    document.getElementById('uStatus').value = u.status;
+    openModal('userModal');
+  }
+
+  function validate() {
+    let ok = true;
+    const fields = [
+      { id:'uName',   errId:'uNameErr',   msg:'Name is required.'   },
+      { id:'uEmail',  errId:'uEmailErr',  msg:'Email is required.'  },
+      { id:'uRole',   errId:'uRoleErr',   msg:'Role is required.'   },
+      { id:'uStatus', errId:'uStatusErr', msg:'Status is required.' },
+    ];
+    fields.forEach(f => {
+      const el = document.getElementById(f.id);
+      if (!el.value.trim()) {
+        document.getElementById(f.errId).textContent = f.msg;
+        el.classList.add('err'); ok = false;
+      } else {
+        document.getElementById(f.errId).textContent = '';
+        el.classList.remove('err');
+      }
+    });
+    const eEl = document.getElementById('uEmail');
+    if (eEl.value && !/\S+@\S+\.\S+/.test(eEl.value)) {
+      document.getElementById('uEmailErr').textContent = 'Enter a valid email.';
+      eEl.classList.add('err'); ok = false;
+    }
+    return ok;
+  }
+
+  function saveUser() {
+    if (!validate()) return;
+    const users  = getUsers();
+    const editId = parseInt(document.getElementById('editId').value);
+    const data = {
+      name:   document.getElementById('uName').value.trim(),
+      email:  document.getElementById('uEmail').value.trim(),
+      role:   document.getElementById('uRole').value,
+      status: document.getElementById('uStatus').value,
+    };
+
+    if (editId) {
+      const idx = users.findIndex(u => u.id === editId);
+      if (idx > -1) users[idx] = { ...users[idx], ...data };
+      showToast('User updated successfully!', 'success');
+    } else {
+      users.push({ id:genId(), created:new Date().toISOString().split('T')[0], ...data });
+      showToast('User added successfully!', 'success');
+    }
+    saveUsers(users);
+    closeModal('userModal');
+    renderTable();
+  }
+
+  function deleteUser(id) {
+    confirmAction('This user will be permanently deleted.', () => {
+      saveUsers(getUsers().filter(u => u.id !== id));
+      showToast('User deleted.', 'error');
+      renderTable();
+    });
+  }
+
+  renderTable();
+</script>
+</body>
+</html>

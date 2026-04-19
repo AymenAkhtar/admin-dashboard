@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Notifications — AdminPanel</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<div id="sidebar-backdrop"></div>
+<aside id="sidebar" class="sidebar"></aside>
+
+<div class="main-wrap">
+  <header class="top-header">
+    <div class="h-left">
+      <button class="mob-toggle" onclick="toggleSidebar()">☰</button>
+      <h1 class="h-title">Notifications</h1>
+    </div>
+    <div class="h-right">
+      <div class="hdr-user" id="headerUser"></div>
+      <button class="btn btn-outline btn-sm" onclick="doLogout()">Logout</button>
+    </div>
+  </header>
+
+  <div class="page-content fade-in">
+
+    <!-- Top bar -->
+    <div class="flex-between mb-20" style="flex-wrap:wrap;gap:10px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="badge b-primary" id="unreadBadge" style="font-size:13px;padding:5px 14px;"></span>
+        <span class="text-muted text-sm" id="totalCount"></span>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-outline btn-sm" onclick="markAllRead()">✅ Mark All Read</button>
+        <button class="btn btn-danger btn-sm" onclick="clearAllNotifs()">🗑️ Clear All</button>
+      </div>
+    </div>
+
+    <!-- Card -->
+    <div class="card">
+      <div class="filter-bar">
+        <button class="filter-pill active" id="pill-all"    onclick="setFilter('all')">All</button>
+        <button class="filter-pill"        id="pill-unread" onclick="setFilter('unread')">Unread</button>
+        <button class="filter-pill"        id="pill-user"   onclick="setFilter('user')">👤 Users</button>
+        <button class="filter-pill"        id="pill-order"  onclick="setFilter('order')">🛒 Orders</button>
+        <button class="filter-pill"        id="pill-alert"  onclick="setFilter('alert')">⚠️ Alerts</button>
+        <button class="filter-pill"        id="pill-system" onclick="setFilter('system')">🔧 System</button>
+      </div>
+      <div id="notifList"></div>
+      <div id="emptyState" class="empty-state" style="display:none;">
+        <div class="empty-icon">🔔</div><p>No notifications to show here.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="js/auth.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script>
+  initPage('notifications');
+  let activeFilter = 'all';
+
+  const TYPE_BG = { user:'#eff6ff', order:'#ecfdf5', alert:'#fef3c7', system:'#ede9fe' };
+
+  function setFilter(f) {
+    activeFilter = f;
+    document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+    document.getElementById('pill-' + f)?.classList.add('active');
+    render();
+  }
+
+  function render() {
+    const all    = getNotifs();
+    const unread = all.filter(n => !n.read).length;
+    document.getElementById('unreadBadge').textContent = `${unread} Unread`;
+    document.getElementById('totalCount').textContent  = `${all.length} total notifications`;
+
+    let filtered = all;
+    if (activeFilter === 'unread') filtered = all.filter(n => !n.read);
+    else if (activeFilter !== 'all') filtered = all.filter(n => n.type === activeFilter);
+
+    const list = document.getElementById('notifList');
+    list.innerHTML = '';
+
+    if (!filtered.length) {
+      document.getElementById('emptyState').style.display = 'block'; return;
+    }
+    document.getElementById('emptyState').style.display = 'none';
+
+    filtered.forEach(n => {
+      const div = document.createElement('div');
+      div.className = `notif-item ${n.read ? '' : 'unread'}`;
+      div.innerHTML = `
+        <div class="notif-icon-wrap" style="background:${TYPE_BG[n.type]||'#f1f5f9'};">${n.icon}</div>
+        <div class="notif-body">
+          <div class="notif-title">${n.title}
+            ${!n.read ? '<span class="badge b-primary" style="font-size:9px;padding:2px 7px;margin-left:6px;">New</span>' : ''}
+          </div>
+          <div class="notif-desc">${n.desc}</div>
+          <div class="notif-time">🕐 ${n.time}</div>
+        </div>
+        <div class="notif-actions">
+          ${!n.read ? `<button class="btn btn-outline btn-sm btn-icon" title="Mark as read" onclick="markRead(${n.id})">✓</button>` : ''}
+          <button class="btn btn-danger btn-sm btn-icon" title="Delete" onclick="deleteNotif(${n.id})">✕</button>
+        </div>`;
+      list.appendChild(div);
+    });
+  }
+
+  function markRead(id) {
+    saveNotifs(getNotifs().map(n => n.id === id ? { ...n, read:true } : n));
+    showToast('Marked as read', 'success');
+    render(); buildSidebar('notifications');
+  }
+
+  function markAllRead() {
+    saveNotifs(getNotifs().map(n => ({ ...n, read:true })));
+    showToast('All notifications marked as read', 'success');
+    render(); buildSidebar('notifications');
+  }
+
+  function deleteNotif(id) {
+    confirmAction('This notification will be permanently deleted.', () => {
+      saveNotifs(getNotifs().filter(n => n.id !== id));
+      showToast('Notification deleted', 'error');
+      render(); buildSidebar('notifications');
+    });
+  }
+
+  function clearAllNotifs() {
+    confirmAction('All notifications will be permanently deleted.', () => {
+      saveNotifs([]);
+      showToast('All notifications cleared', 'error');
+      render(); buildSidebar('notifications');
+    });
+  }
+
+  render();
+</script>
+</body>
+</html>

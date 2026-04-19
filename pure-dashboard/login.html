@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login — AdminPanel</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-container">
+
+    <!-- FORM SIDE -->
+    <div class="auth-form-side">
+      <div class="auth-brand">
+        <div class="logo-icon">A</div>
+        <span class="auth-brand-name">AdminPanel</span>
+      </div>
+      <div class="auth-title">Welcome Back 👋</div>
+      <div class="auth-subtitle">Sign in to access your dashboard</div>
+
+      <div class="hint-box">💡 <strong>Demo:</strong> admin@example.com &nbsp;|&nbsp; admin123</div>
+
+      <div class="alert-box" id="alertBox"></div>
+
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" id="emailIn" class="form-control" placeholder="you@example.com"/>
+        <span class="err-txt" id="emailErr"></span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <div class="pw-wrap">
+          <input type="password" id="passIn" class="form-control" placeholder="Your password"/>
+          <button class="pw-eye" type="button" id="pwBtn" onclick="togglePw()">👁️</button>
+        </div>
+        <span class="err-txt" id="passErr"></span>
+      </div>
+
+      <button class="auth-btn" id="loginBtn" onclick="handleLogin()">Sign In →</button>
+
+      <div class="auth-footer">
+        Don't have an account? <a href="signup.html">Create one free</a>
+      </div>
+    </div>
+
+    <!-- PROMO SIDE -->
+    <div class="auth-promo-side">
+      <div>
+        <h2>Manage Smarter,<br/>Not Harder</h2>
+        <p>Everything you need to run your operations from a single beautiful dashboard.</p>
+        <div class="auth-feature"><div class="auth-feature-icon">📊</div>Full Analytics Dashboard</div>
+        <div class="auth-feature"><div class="auth-feature-icon">👥</div>User & Role Management</div>
+        <div class="auth-feature"><div class="auth-feature-icon">📦</div>Product Inventory Control</div>
+        <div class="auth-feature"><div class="auth-feature-icon">🌙</div>Dark Mode Included</div>
+      </div>
+      <div style="font-size:12px;opacity:.65;">© 2025 AdminPanel. All rights reserved.</div>
+    </div>
+
+  </div>
+</div>
+
+<script src="js/auth.js"></script>
+<script src="js/data.js"></script>
+<script>
+  redirectIfLoggedIn();
+
+  function togglePw() {
+    const inp = document.getElementById('passIn');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+    document.getElementById('pwBtn').textContent = inp.type === 'password' ? '👁️' : '🙈';
+  }
+
+  function showAlert(msg, type) {
+    const el = document.getElementById('alertBox');
+    el.className = `alert-box alert-${type}`;
+    el.style.display = 'flex';
+    el.innerHTML = (type === 'ok' ? '✅ ' : '❌ ') + msg;
+  }
+
+  function clearErrors() {
+    ['emailErr','passErr'].forEach(id => document.getElementById(id).textContent = '');
+    ['emailIn','passIn'].forEach(id => document.getElementById(id).classList.remove('err'));
+    document.getElementById('alertBox').style.display = 'none';
+  }
+
+  function handleLogin() {
+    clearErrors();
+    const email = document.getElementById('emailIn').value.trim();
+    const pass  = document.getElementById('passIn').value;
+    let valid = true;
+
+    if (!email) {
+      document.getElementById('emailErr').textContent = 'Email is required.';
+      document.getElementById('emailIn').classList.add('err');
+      valid = false;
+    } else if (!/\S+@\S+\.\S+/.test(email)) {
+      document.getElementById('emailErr').textContent = 'Enter a valid email.';
+      document.getElementById('emailIn').classList.add('err');
+      valid = false;
+    }
+    if (!pass) {
+      document.getElementById('passErr').textContent = 'Password is required.';
+      document.getElementById('passIn').classList.add('err');
+      valid = false;
+    }
+    if (!valid) return;
+
+    const btn = document.getElementById('loginBtn');
+    btn.disabled = true; btn.textContent = 'Signing in…';
+
+    setTimeout(() => {
+      const res = doLogin(email, pass);
+      if (res.ok) {
+        showAlert('Login successful! Redirecting…', 'ok');
+        setTimeout(() => window.location.replace('dashboard.html'), 800);
+      } else {
+        showAlert(res.msg, 'err');
+        btn.disabled = false; btn.textContent = 'Sign In →';
+      }
+    }, 600);
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Enter') handleLogin(); });
+</script>
+</body>
+</html>

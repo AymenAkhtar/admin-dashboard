@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Settings — AdminPanel</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<div id="sidebar-backdrop"></div>
+<aside id="sidebar" class="sidebar"></aside>
+
+<div class="main-wrap">
+  <header class="top-header">
+    <div class="h-left">
+      <button class="mob-toggle" onclick="toggleSidebar()">☰</button>
+      <h1 class="h-title">Settings</h1>
+    </div>
+    <div class="h-right">
+      <div class="hdr-user" id="headerUser"></div>
+      <button class="btn btn-outline btn-sm" onclick="doLogout()">Logout</button>
+    </div>
+  </header>
+
+  <div class="page-content fade-in">
+    <div class="settings-grid">
+
+      <!-- LEFT: Profile + Password -->
+      <div>
+        <!-- Profile Card -->
+        <div class="card mb-20">
+          <div class="card-header"><div class="card-title">👤 Profile Information</div></div>
+          <div class="card-body">
+            <div class="av-section">
+              <div class="big-avatar" id="profileAv">AD</div>
+              <div>
+                <div style="font-weight:800;font-size:15px;" id="profileName">Admin User</div>
+                <div class="text-muted text-sm" id="profileEmail">admin@example.com</div>
+                <div style="margin-top:6px;"><span class="badge b-primary">Administrator</span></div>
+              </div>
+            </div>
+            <div class="sec-divider">Edit Profile</div>
+            <div class="form-group">
+              <label class="form-label">Full Name</label>
+              <input type="text" id="sName" class="form-control" placeholder="Your full name"/>
+              <span class="err-txt" id="sNameErr"></span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Email Address</label>
+              <input type="email" id="sEmail" class="form-control" placeholder="you@example.com"/>
+              <span class="err-txt" id="sEmailErr"></span>
+            </div>
+            <button class="btn btn-primary" style="width:100%;" onclick="saveProfile()">💾 Save Profile</button>
+          </div>
+        </div>
+
+        <!-- Password Card -->
+        <div class="card">
+          <div class="card-header"><div class="card-title">🔐 Change Password</div></div>
+          <div class="card-body">
+            <div class="sec-divider">Security</div>
+            <div class="form-group">
+              <label class="form-label">Current Password</label>
+              <input type="password" id="currPw" class="form-control" placeholder="Enter current password"/>
+              <span class="err-txt" id="currPwErr"></span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">New Password</label>
+              <input type="password" id="newPw" class="form-control" placeholder="Min. 6 characters"/>
+              <span class="err-txt" id="newPwErr"></span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Confirm New Password</label>
+              <input type="password" id="confPw" class="form-control" placeholder="Repeat new password"/>
+              <span class="err-txt" id="confPwErr"></span>
+            </div>
+            <button class="btn btn-warning" style="width:100%;color:#fff;" onclick="doChangePassword()">🔑 Update Password</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Appearance + Danger + Info -->
+      <div>
+        <!-- Appearance -->
+        <div class="card mb-20">
+          <div class="card-header"><div class="card-title">🎨 Appearance</div></div>
+          <div class="card-body">
+            <div class="sec-divider">Theme & Display</div>
+
+            <div class="tog-row">
+              <div><div class="tog-lbl">🌙 Dark Mode</div><div class="tog-desc">Switch to a darker color scheme</div></div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="darkToggle" onchange="saveDark(this.checked)"/>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="tog-row">
+              <div><div class="tog-lbl">🔔 Desktop Notifications</div><div class="tog-desc">Show browser notifications</div></div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="notifToggle" onchange="savePref('notifications',this.checked)"/>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="tog-row">
+              <div><div class="tog-lbl">📧 Email Alerts</div><div class="tog-desc">Receive alerts via email</div></div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="emailToggle" onchange="savePref('emailAlerts',this.checked)"/>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="tog-row">
+              <div><div class="tog-lbl">📊 Analytics Tracking</div><div class="tog-desc">Help improve this dashboard</div></div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="analyticsToggle" onchange="savePref('analytics',this.checked)"/>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="card danger-card mb-20">
+          <div class="card-header" style="border-bottom-color:#fca5a5;">
+            <div class="card-title danger-title">⚠️ Danger Zone</div>
+          </div>
+          <div class="card-body">
+            <p class="text-muted text-sm" style="margin-bottom:16px;">These actions are irreversible. Proceed with caution.</p>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <button class="btn btn-outline" style="color:var(--warning);border-color:var(--warning);justify-content:flex-start;" onclick="clearData()">🗑️ Clear All App Data</button>
+              <button class="btn btn-danger" style="justify-content:flex-start;" onclick="signOutAll()">🚪 Sign Out All Sessions</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- App Info -->
+        <div class="card">
+          <div class="card-body">
+            <div class="sec-divider">App Information</div>
+            <div class="info-row"><span class="info-key">Version</span><span class="info-val">2.0.0</span></div>
+            <div class="info-row"><span class="info-key">Framework</span><span class="info-val">Vanilla JS</span></div>
+            <div class="info-row"><span class="info-key">Charts</span><span class="info-val">Pure Canvas API</span></div>
+            <div class="info-row"><span class="info-key">Storage</span><span class="info-val">localStorage</span></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="js/auth.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script>
+  initPage('settings');
+
+  // Load current values
+  function loadSettings() {
+    const s = getSettings();
+    const u = getCurrentUser();
+    const name  = s.name  || u.name  || 'Admin User';
+    const email = s.email || u.email || 'admin@example.com';
+
+    document.getElementById('sName').value  = name;
+    document.getElementById('sEmail').value = email;
+    document.getElementById('profileName').textContent  = name;
+    document.getElementById('profileEmail').textContent = email;
+    document.getElementById('profileAv').textContent = getInitials(name);
+
+    document.getElementById('darkToggle').checked      = !!s.darkMode;
+    document.getElementById('notifToggle').checked     = s.notifications !== false;
+    document.getElementById('emailToggle').checked     = s.emailAlerts   !== false;
+    document.getElementById('analyticsToggle').checked = s.analytics     !== false;
+  }
+
+  function saveProfile() {
+    const name  = document.getElementById('sName').value.trim();
+    const email = document.getElementById('sEmail').value.trim();
+    let ok = true;
+    document.getElementById('sNameErr').textContent  = '';
+    document.getElementById('sEmailErr').textContent = '';
+    if (!name)                              { document.getElementById('sNameErr').textContent  = 'Name is required.'; ok = false; }
+    if (!email)                             { document.getElementById('sEmailErr').textContent = 'Email is required.'; ok = false; }
+    else if (!/\S+@\S+\.\S+/.test(email))  { document.getElementById('sEmailErr').textContent = 'Enter a valid email.'; ok = false; }
+    if (!ok) return;
+
+    updateCurrentUser({ name, email });
+    const s = getSettings();
+    saveSettings({ ...s, name, email });
+
+    document.getElementById('profileName').textContent  = name;
+    document.getElementById('profileEmail').textContent = email;
+    document.getElementById('profileAv').textContent    = getInitials(name);
+    buildSidebar('settings'); buildHeaderUser();
+    showToast('Profile saved successfully!', 'success');
+  }
+
+  function doChangePassword() {
+    const curr = document.getElementById('currPw').value;
+    const newp = document.getElementById('newPw').value;
+    const conf = document.getElementById('confPw').value;
+    let ok = true;
+    ['currPwErr','newPwErr','confPwErr'].forEach(id => document.getElementById(id).textContent = '');
+    if (!curr)               { document.getElementById('currPwErr').textContent = 'Current password required.'; ok = false; }
+    if (!newp)               { document.getElementById('newPwErr').textContent  = 'New password required.'; ok = false; }
+    else if (newp.length<6)  { document.getElementById('newPwErr').textContent  = 'Minimum 6 characters.'; ok = false; }
+    if (newp !== conf)       { document.getElementById('confPwErr').textContent = 'Passwords do not match.'; ok = false; }
+    if (!ok) return;
+    const u   = getCurrentUser();
+    const res = changePassword(u.email, curr, newp);
+    if (res.ok) {
+      document.getElementById('currPw').value = '';
+      document.getElementById('newPw').value  = '';
+      document.getElementById('confPw').value = '';
+      showToast('Password updated successfully!', 'success');
+    } else {
+      document.getElementById('currPwErr').textContent = res.msg;
+    }
+  }
+
+  function saveDark(val) {
+    const s = getSettings();
+    saveSettings({ ...s, darkMode: val });
+    document.body.classList.toggle('dark', val);
+    showToast(val ? '🌙 Dark mode enabled' : '☀️ Light mode enabled', 'info');
+  }
+
+  function savePref(key, val) {
+    const s = getSettings();
+    saveSettings({ ...s, [key]: val });
+    showToast('Preference saved', 'success');
+  }
+
+  function clearData() {
+    confirmAction('All app data will be reset to defaults.', () => {
+      ['ap_users','ap_products','ap_notifs'].forEach(k => localStorage.removeItem(k));
+      showToast('Data cleared. Refreshing…', 'warning');
+      setTimeout(() => location.reload(), 1200);
+    });
+  }
+
+  function signOutAll() {
+    confirmAction('You will be signed out from all sessions.', () => doLogout());
+  }
+
+  loadSettings();
+</script>
+</body>
+</html>

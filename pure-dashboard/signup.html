@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sign Up — AdminPanel</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-container">
+
+    <!-- FORM SIDE -->
+    <div class="auth-form-side">
+      <div class="auth-brand">
+        <div class="logo-icon">A</div>
+        <span class="auth-brand-name">AdminPanel</span>
+      </div>
+      <div class="auth-title">Create Account ✨</div>
+      <div class="auth-subtitle">Join AdminPanel — free, no credit card needed</div>
+
+      <div class="alert-box" id="alertBox"></div>
+
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input type="text" id="nameIn" class="form-control" placeholder="John Doe"/>
+        <span class="err-txt" id="nameErr"></span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" id="emailIn" class="form-control" placeholder="you@example.com"/>
+        <span class="err-txt" id="emailErr"></span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <div class="pw-wrap">
+          <input type="password" id="passIn" class="form-control" placeholder="Min. 6 characters" oninput="checkStrength()"/>
+          <button class="pw-eye" type="button" id="pwBtn" onclick="togglePw('passIn','pwBtn')">👁️</button>
+        </div>
+        <div class="str-bar"><div class="str-fill" id="strFill"></div></div>
+        <div class="str-label" id="strLabel"></div>
+        <span class="err-txt" id="passErr"></span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Confirm Password</label>
+        <div class="pw-wrap">
+          <input type="password" id="confirmIn" class="form-control" placeholder="Repeat your password"/>
+          <button class="pw-eye" type="button" id="pw2Btn" onclick="togglePw('confirmIn','pw2Btn')">👁️</button>
+        </div>
+        <span class="err-txt" id="confirmErr"></span>
+      </div>
+
+      <button class="auth-btn" id="signupBtn" onclick="handleSignup()">Create Account →</button>
+
+      <div class="auth-footer">
+        Already have an account? <a href="login.html">Sign in here</a>
+      </div>
+    </div>
+
+    <!-- PROMO SIDE -->
+    <div class="auth-promo-side">
+      <div>
+        <h2>Join Thousands of Admins</h2>
+        <p style="margin-bottom:20px;">Get instant access to a powerful dashboard — manage everything from one place.</p>
+        <div style="background:rgba(255,255,255,.15);border-radius:14px;padding:20px;">
+          <p style="font-style:italic;margin-bottom:12px;opacity:.9;">"AdminPanel transformed how we manage our operations. Setup was instant!"</p>
+          <div style="font-size:12px;font-weight:700;opacity:.75;">— Sarah K., Operations Manager</div>
+        </div>
+      </div>
+      <div style="font-size:12px;opacity:.65;">Free forever for small teams.</div>
+    </div>
+
+  </div>
+</div>
+
+<script src="js/auth.js"></script>
+<script src="js/data.js"></script>
+<script>
+  redirectIfLoggedIn();
+
+  function togglePw(inpId, btnId) {
+    const inp = document.getElementById(inpId);
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+    document.getElementById(btnId).textContent = inp.type === 'password' ? '👁️' : '🙈';
+  }
+
+  function checkStrength() {
+    const val = document.getElementById('passIn').value;
+    let score = 0;
+    if (val.length >= 6)           score++;
+    if (val.length >= 10)          score++;
+    if (/[A-Z]/.test(val))         score++;
+    if (/[0-9]/.test(val))         score++;
+    if (/[^A-Za-z0-9]/.test(val)) score++;
+    const levels = [
+      { pct:'0%',  bg:'',        txt:'' },
+      { pct:'25%', bg:'#dc2626', txt:'🔴 Weak' },
+      { pct:'50%', bg:'#d97706', txt:'🟡 Fair' },
+      { pct:'75%', bg:'#2563eb', txt:'🔵 Good' },
+      { pct:'90%', bg:'#16a34a', txt:'🟢 Strong' },
+      { pct:'100%',bg:'#059669', txt:'💪 Very Strong' },
+    ];
+    const l = levels[Math.min(score, 5)];
+    document.getElementById('strFill').style.width      = l.pct;
+    document.getElementById('strFill').style.background = l.bg;
+    document.getElementById('strLabel').textContent     = l.txt;
+  }
+
+  function showAlert(msg, type) {
+    const el = document.getElementById('alertBox');
+    el.className = `alert-box alert-${type}`;
+    el.style.display = 'flex';
+    el.innerHTML = (type === 'ok' ? '✅ ' : '❌ ') + msg;
+  }
+
+  function clearErrors() {
+    ['nameErr','emailErr','passErr','confirmErr'].forEach(id => document.getElementById(id).textContent = '');
+    ['nameIn','emailIn','passIn','confirmIn'].forEach(id => document.getElementById(id).classList.remove('err'));
+    document.getElementById('alertBox').style.display = 'none';
+  }
+
+  function handleSignup() {
+    clearErrors();
+    const name    = document.getElementById('nameIn').value.trim();
+    const email   = document.getElementById('emailIn').value.trim();
+    const pass    = document.getElementById('passIn').value;
+    const confirm = document.getElementById('confirmIn').value;
+    let valid = true;
+
+    if (!name)                                { document.getElementById('nameErr').textContent = 'Full name is required.'; document.getElementById('nameIn').classList.add('err'); valid = false; }
+    if (!email)                               { document.getElementById('emailErr').textContent = 'Email is required.'; document.getElementById('emailIn').classList.add('err'); valid = false; }
+    else if (!/\S+@\S+\.\S+/.test(email))    { document.getElementById('emailErr').textContent = 'Enter a valid email.'; document.getElementById('emailIn').classList.add('err'); valid = false; }
+    if (!pass)                                { document.getElementById('passErr').textContent = 'Password is required.'; document.getElementById('passIn').classList.add('err'); valid = false; }
+    else if (pass.length < 6)                 { document.getElementById('passErr').textContent = 'Minimum 6 characters.'; document.getElementById('passIn').classList.add('err'); valid = false; }
+    if (!confirm)                             { document.getElementById('confirmErr').textContent = 'Please confirm your password.'; document.getElementById('confirmIn').classList.add('err'); valid = false; }
+    else if (pass !== confirm)                { document.getElementById('confirmErr').textContent = 'Passwords do not match.'; document.getElementById('confirmIn').classList.add('err'); valid = false; }
+
+    if (!valid) return;
+
+    const btn = document.getElementById('signupBtn');
+    btn.disabled = true; btn.textContent = 'Creating account…';
+
+    setTimeout(() => {
+      const res = doSignup(name, email, pass);
+      if (res.ok) {
+        showAlert('Account created! Redirecting to login…', 'ok');
+        setTimeout(() => window.location.replace('login.html'), 1000);
+      } else {
+        showAlert(res.msg, 'err');
+        btn.disabled = false; btn.textContent = 'Create Account →';
+      }
+    }, 600);
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Enter') handleSignup(); });
+</script>
+</body>
+</html>

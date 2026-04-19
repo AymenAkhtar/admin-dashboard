@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Products — AdminPanel</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<div id="sidebar-backdrop"></div>
+<aside id="sidebar" class="sidebar"></aside>
+
+<div class="main-wrap">
+  <header class="top-header">
+    <div class="h-left">
+      <button class="mob-toggle" onclick="toggleSidebar()">☰</button>
+      <h1 class="h-title">Products</h1>
+    </div>
+    <div class="h-right">
+      <div class="hdr-user" id="headerUser"></div>
+      <button class="btn btn-outline btn-sm" onclick="doLogout()">Logout</button>
+    </div>
+  </header>
+
+  <div class="page-content fade-in">
+
+    <!-- Stats -->
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:18px;" id="pStats"></div>
+
+    <!-- Toolbar -->
+    <div class="card mb-20">
+      <div class="card-body" style="padding:13px 18px;">
+        <div class="flex-between" style="gap:10px;flex-wrap:wrap;">
+          <div class="flex-wrap">
+            <div class="search-bar">
+              <span>🔍</span>
+              <input type="text" id="searchIn" placeholder="Search products…" oninput="renderTable()"/>
+            </div>
+            <select class="form-select" id="statusFilter" onchange="renderTable()" style="width:auto;padding:7px 11px;font-size:13px;">
+              <option value="">All Statuses</option>
+              <option>In Stock</option><option>Low Stock</option><option>Out of Stock</option>
+            </select>
+            <select class="form-select" id="catFilter" onchange="renderTable()" style="width:auto;padding:7px 11px;font-size:13px;">
+              <option value="">All Categories</option>
+              <option>Electronics</option><option>Accessories</option><option>Furniture</option>
+            </select>
+            <select class="form-select" id="sortBy" onchange="renderTable()" style="width:auto;padding:7px 11px;font-size:13px;">
+              <option value="name">Sort: Name</option>
+              <option value="price-asc">Price: Low → High</option>
+              <option value="price-desc">Price: High → Low</option>
+              <option value="qty-asc">Qty: Low → High</option>
+              <option value="qty-desc">Qty: High → Low</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="openAdd()">➕ Add Product</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Product Inventory</div>
+        <span class="text-muted text-sm" id="pCount"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Product</th><th>Category</th><th>Price</th><th>Quantity</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="productsBody"></tbody>
+        </table>
+        <div id="emptyState" class="empty-state" style="display:none;">
+          <div class="empty-icon">📦</div><p>No products found.</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-backdrop" id="productModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Add Product</div>
+      <button class="modal-close" onclick="closeModal('productModal')">✕</button>
+    </div>
+    <input type="hidden" id="editId"/>
+    <div class="form-group">
+      <label class="form-label">Product Name *</label>
+      <input type="text" id="pName" class="form-control" placeholder="e.g. Wireless Headphones"/>
+      <span class="err-txt" id="pNameErr"></span>
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">Price ($) *</label>
+        <input type="number" id="pPrice" class="form-control" placeholder="0.00" min="0" step="0.01"/>
+        <span class="err-txt" id="pPriceErr"></span>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Quantity *</label>
+        <input type="number" id="pQty" class="form-control" placeholder="0" min="0"/>
+        <span class="err-txt" id="pQtyErr"></span>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">Category *</label>
+        <select id="pCat" class="form-select">
+          <option value="">Select category</option>
+          <option>Electronics</option><option>Accessories</option><option>Furniture</option><option>Other</option>
+        </select>
+        <span class="err-txt" id="pCatErr"></span>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Status *</label>
+        <select id="pStatus" class="form-select">
+          <option value="">Select status</option>
+          <option>In Stock</option><option>Low Stock</option><option>Out of Stock</option>
+        </select>
+        <span class="err-txt" id="pStatusErr"></span>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Emoji Icon (optional)</label>
+      <input type="text" id="pEmoji" class="form-control" placeholder="📦" maxlength="4"/>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;">
+      <button class="btn btn-outline" onclick="closeModal('productModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveProduct()">💾 Save Product</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/auth.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script>
+  initPage('products');
+
+  function updateStats() {
+    const p = getProducts();
+    const items = [
+      { icon:'📦', bg:'#eff6ff', val:p.length,                                  lbl:'Total Products' },
+      { icon:'✅', bg:'#ecfdf5', val:p.filter(x=>x.status==='In Stock').length,     lbl:'In Stock' },
+      { icon:'⚠️', bg:'#fef3c7', val:p.filter(x=>x.status==='Low Stock').length,    lbl:'Low Stock' },
+      { icon:'❌', bg:'#fee2e2', val:p.filter(x=>x.status==='Out of Stock').length,  lbl:'Out of Stock' },
+    ];
+    const grid = document.getElementById('pStats');
+    grid.innerHTML = items.map(s => `
+      <div class="stat-card">
+        <div class="stat-icon" style="background:${s.bg};">${s.icon}</div>
+        <div><div class="stat-value">${s.val}</div><div class="stat-label">${s.lbl}</div></div>
+      </div>`).join('');
+  }
+
+  function renderTable() {
+    const q       = document.getElementById('searchIn').value.toLowerCase();
+    const statusF = document.getElementById('statusFilter').value;
+    const catF    = document.getElementById('catFilter').value;
+    const sort    = document.getElementById('sortBy').value;
+    let prods     = getProducts();
+
+    prods = prods.filter(p =>
+      p.name.toLowerCase().includes(q) &&
+      (!statusF || p.status === statusF) &&
+      (!catF    || p.category === catF)
+    );
+
+    if (sort === 'price-asc')  prods.sort((a,b) => a.price - b.price);
+    if (sort === 'price-desc') prods.sort((a,b) => b.price - a.price);
+    if (sort === 'qty-asc')    prods.sort((a,b) => a.qty - b.qty);
+    if (sort === 'qty-desc')   prods.sort((a,b) => b.qty - a.qty);
+    if (sort === 'name')       prods.sort((a,b) => a.name.localeCompare(b.name));
+
+    document.getElementById('pCount').textContent = `${prods.length} products`;
+    const tbody = document.getElementById('productsBody');
+    tbody.innerHTML = '';
+
+    if (!prods.length) { document.getElementById('emptyState').style.display='block'; return; }
+    document.getElementById('emptyState').style.display = 'none';
+
+    prods.forEach((p, i) => {
+      const qColor = p.qty === 0 ? 'color:var(--danger);' : p.qty < 10 ? 'color:var(--warning);' : '';
+      tbody.innerHTML += `
+        <tr>
+          <td class="text-muted text-sm">${i+1}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="width:38px;height:38px;border-radius:10px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:20px;">${p.emoji||'📦'}</div>
+              <span style="font-weight:700;">${p.name}</span>
+            </div>
+          </td>
+          <td><span class="tag">${p.category}</span></td>
+          <td style="font-weight:700;">${fmtCurrency(p.price)}</td>
+          <td style="font-weight:700;${qColor}">${p.qty}</td>
+          <td>${statusBadge(p.status)}</td>
+          <td>
+            <div class="act-btns">
+              <button class="btn btn-outline btn-sm btn-icon" onclick="openEdit(${p.id})">✏️</button>
+              <button class="btn btn-danger btn-sm btn-icon" onclick="deleteProd(${p.id})">🗑️</button>
+            </div>
+          </td>
+        </tr>`;
+    });
+    updateStats();
+  }
+
+  function clearForm() {
+    ['pName','pPrice','pQty','pCat','pStatus','pEmoji'].forEach(id => document.getElementById(id).value = '');
+    ['pNameErr','pPriceErr','pQtyErr','pCatErr','pStatusErr'].forEach(id => document.getElementById(id).textContent = '');
+    document.getElementById('editId').value = '';
+  }
+
+  function openAdd() {
+    clearForm();
+    document.getElementById('modalTitle').textContent = 'Add Product';
+    openModal('productModal');
+  }
+
+  function openEdit(id) {
+    const p = getProducts().find(p => p.id === id);
+    if (!p) return;
+    clearForm();
+    document.getElementById('modalTitle').textContent = 'Edit Product';
+    document.getElementById('editId').value  = id;
+    document.getElementById('pName').value   = p.name;
+    document.getElementById('pPrice').value  = p.price;
+    document.getElementById('pQty').value    = p.qty;
+    document.getElementById('pCat').value    = p.category;
+    document.getElementById('pStatus').value = p.status;
+    document.getElementById('pEmoji').value  = p.emoji || '';
+    openModal('productModal');
+  }
+
+  function validate() {
+    let ok = true;
+    [
+      { id:'pName',   err:'pNameErr',   msg:'Product name required.' },
+      { id:'pPrice',  err:'pPriceErr',  msg:'Price is required.'     },
+      { id:'pQty',    err:'pQtyErr',    msg:'Quantity is required.'  },
+      { id:'pCat',    err:'pCatErr',    msg:'Category is required.'  },
+      { id:'pStatus', err:'pStatusErr', msg:'Status is required.'    },
+    ].forEach(f => {
+      const el = document.getElementById(f.id);
+      if (!el.value.toString().trim()) { document.getElementById(f.err).textContent = f.msg; ok = false; }
+      else document.getElementById(f.err).textContent = '';
+    });
+    return ok;
+  }
+
+  function saveProduct() {
+    if (!validate()) return;
+    const prods  = getProducts();
+    const editId = parseInt(document.getElementById('editId').value);
+    const data = {
+      name:     document.getElementById('pName').value.trim(),
+      price:    parseFloat(document.getElementById('pPrice').value),
+      qty:      parseInt(document.getElementById('pQty').value),
+      category: document.getElementById('pCat').value,
+      status:   document.getElementById('pStatus').value,
+      emoji:    document.getElementById('pEmoji').value.trim() || '📦',
+    };
+    if (editId) {
+      const idx = prods.findIndex(p => p.id === editId);
+      if (idx > -1) prods[idx] = { ...prods[idx], ...data };
+      showToast('Product updated!', 'success');
+    } else {
+      prods.push({ id:genId(), ...data });
+      showToast('Product added!', 'success');
+    }
+    saveProducts(prods);
+    closeModal('productModal');
+    renderTable();
+  }
+
+  function deleteProd(id) {
+    confirmAction('This product will be permanently deleted.', () => {
+      saveProducts(getProducts().filter(p => p.id !== id));
+      showToast('Product deleted.', 'error');
+      renderTable();
+    });
+  }
+
+  updateStats();
+  renderTable();
+</script>
+</body>
+</html>
